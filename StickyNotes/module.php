@@ -21,7 +21,7 @@ class StickyNotes extends IPSModuleStrict
     private const VISU_EXTENSION = '{CB9C6C38-9B97-45CA-BFB5-EC7F936AF3FF}';
     private const COLOR_NAMES = ['gelb' => 'yellow', 'rosa' => 'pink', 'grün' => 'green', 'gruen' => 'green', 'blau' => 'blue'];
     private const LABELS = ['New note', 'Show or hide notes', 'Type', 'Write by hand', 'Undo last stroke', 'Pen color', 'Note color',
-        'Tear off', 'Tear off?', 'Done', 'The board is full', 'No notes', 'Note', 'Sticker'];
+        'Tear off', 'Tear off?', 'Done', 'Rotate', 'Resize', 'The board is full', 'No notes', 'Note', 'Sticker'];
     // Sticker werden ueber den Hook ausgeliefert; nur diese Typen, kein SVG (es kann Skripte tragen)
     private const IMAGE_TYPES = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg',
         'gif' => 'image/gif', 'webp' => 'image/webp', 'bmp' => 'image/bmp'];

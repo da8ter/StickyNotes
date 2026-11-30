@@ -22,8 +22,10 @@
   var MIN_PX = 90, MAX_STROKES = 400, MAX_POINTS = 2000;
   // Schmale Kachel: Kartenstoss statt Raster. Das Raster braucht zwei Spalten (je bis 150 px), darunter wird es eng.
   var DECK_W = 260, DECK_PEEK = 4, DECK_BACK = 4, DECK_MAX = 220;
-  // Auf der Kachel liegen die Zettel schraeger als im Overlay: n.rot (+-3 Grad) mal diesem Faktor
+  // Auf der Kachel liegen die Zettel schraeger als im Overlay: n.rot (begrenzt auf +-6 Grad) mal diesem Faktor
   var TILE_TILT = 1.8;
+  // Im Overlay laesst sich ein Zettel ganz herumdrehen; auf der Kachel bleibt es bei der leichten Schraeglage
+  var tileTilt = function (n) { return clamp(n.rot || 0, -6, 6) * TILE_TILT; };
   var L = function (text) { return (C.labels && C.labels[text]) || text; };
   // Sticker: Medien-ID (Zahl) oder Name eines eingebauten Bildes (Text)
   var imgSrc = function (img) { return C.hook + '&k=img&' + (typeof img === 'string' ? 'e=' : 'm=') + encodeURIComponent(img); };
@@ -85,7 +87,7 @@
     + '.sn-pick .sn-i img{width:100%;height:100%;object-fit:contain}'
     + '.sn-pick .sn-i.sn-paper{background:linear-gradient(180deg,#fff48f,#ffe95c);border-radius:3px 3px 11px 3px;color:#1f2933}'
     + '.sn-pick .sn-i.sn-paper svg{width:20px;height:20px}'
-    + '.sn-tools{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);display:none;gap:2px;padding:4px;border-radius:24px;'
+    + '.sn-tools{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%) rotate(var(--sn-r,0deg));display:none;gap:2px;padding:4px;border-radius:24px;'
     + 'background:rgba(28,28,30,.94);box-shadow:0 6px 16px rgba(0,0,0,.35);flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 16px);z-index:3}'
     + '.sn-active .sn-tools{display:flex}.sn-below .sn-tools{bottom:auto;top:calc(100% + 8px)}'
     + '.sn-tile .sn-tools,.sn-tile .sn-below .sn-tools{top:auto;bottom:10px}'
@@ -93,9 +95,13 @@
     + '.sn-b svg{width:19px;height:19px}.sn-pen{width:28px}.sn-b.sn-on{background:rgba(255,255,255,.24)}.sn-b.sn-arm{background:#d7263d}'
     + '.sn-b i{display:block;width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.55)}.sn-b.sn-on i{border-color:#fff}'
     + '.sn-only-draw{display:none}.sn-draw .sn-only-draw{display:flex}'
-    + '.sn-grip{position:absolute;right:-8px;bottom:-8px;width:34px;height:34px;display:none;cursor:nwse-resize;touch-action:none;z-index:2}'
-    + '.sn-grip::after{content:"";position:absolute;right:12px;bottom:12px;width:12px;height:12px;border-right:3px solid rgba(0,0,0,.4);border-bottom:3px solid rgba(0,0,0,.4);border-radius:0 0 4px 0}'
-    + '.sn-overlay .sn-active .sn-grip{display:block}'
+    // Griffe als helle Knoepfe an den Ecken: auf einem Sticker ohne Papier laegen dunkle Winkel unsichtbar auf der dunklen Visu
+    + '.sn-grip,.sn-rot{position:absolute;right:-17px;width:34px;height:34px;display:none;touch-action:none;z-index:2;color:#1f2933}'
+    + '.sn-grip{bottom:-17px;cursor:nwse-resize}.sn-rot{top:-17px;cursor:grab}'
+    + '.sn-grip::before,.sn-rot::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}'
+    + '.sn-grip svg,.sn-rot svg{position:absolute;left:10px;top:10px;width:14px;height:14px}'
+    + '.sn-overlay .sn-active .sn-grip,.sn-overlay .sn-active .sn-rot{display:block}.sn-overlay .sn-straight .sn-rot{display:none}'
+    + '.sn-overlay .sn-sticker.sn-active{outline:2px dashed rgba(255,255,255,.75);outline-offset:3px}'
     + '.sn-pad{position:absolute;display:flex;gap:8px;padding:12px;pointer-events:auto;z-index:2147483001}.sn-tile .sn-pad{position:fixed;z-index:4}'
     + '.sn-c0{left:0;top:0}.sn-c1{right:0;top:0}.sn-c2{left:0;bottom:0}.sn-c3{right:0;bottom:0}'
     + '.sn-p{position:relative;width:42px;height:42px;border:0;padding:0;border-radius:3px 3px 11px 3px;background:#ffe95c;color:#1f2933;display:flex;align-items:center;justify-content:center;'
@@ -113,7 +119,8 @@
   var ICONS = {
     plus: icon('<path d="M12 5v14M5 12h14"/>'), stack: icon('<path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/>'),
     pen: icon('<path d="M4 20l1-4L16 5l3 3L8 19z"/>'), undo: icon('<path d="M9 7l-5 5 5 5"/><path d="M4 12h10a5 5 0 010 10h-2"/>'),
-    trash: icon('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'), done: icon('<path d="M5 12l5 5 9-10"/>')
+    trash: icon('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'), done: icon('<path d="M5 12l5 5 9-10"/>'),
+    rotate: icon('<path d="M20 12a8 8 0 11-2.4-5.7"/><path d="M20 4v5h-5"/>'), resize: icon('<path d="M6 6l12 12M18 11v7h-7M6 13V6h7"/>')
   };
   function button(parent, cls, label, html, onClick) {
     var b = h('button', cls, parent);
@@ -216,7 +223,12 @@
     });
     button(tools, 'sn-b', L('Done'), ICONS.done, deactivate);
 
-    h('div', 'sn-grip', el).addEventListener('pointerdown', function (ev) { startResize(ev, el, id); });
+    // Feste Zeichenketten aus ICONS, nie Zettelinhalt
+    var grip = h('div', 'sn-grip', el), turn = h('div', 'sn-rot', el);
+    grip.innerHTML = ICONS.resize; grip.title = L('Resize');
+    turn.innerHTML = ICONS.rotate; turn.title = L('Rotate');
+    grip.addEventListener('pointerdown', function (ev) { startResize(ev, el, id); });
+    turn.addEventListener('pointerdown', function (ev) { startRotate(ev, el, id); });
     el._body.addEventListener('pointerdown', function (ev) {
       if (ev.button) return;
       if (active === id && mode === 'text') return; // das Textfeld bedient sich selbst
@@ -315,8 +327,11 @@
       el.style.left = g.left + 'px'; el.style.top = g.top + 'px';
       el.style.width = g.pw + 'px'; el.style.height = g.ph + 'px';
       el.style.zIndex = String(rank + 1);
-      // Beim Bearbeiten gerade: so stimmen Zeiger und Linien überein
-      el.style.transform = isActive ? '' : 'rotate(' + (n.rot || 0) + 'deg)';
+      // Beim Tippen und Schreiben gerade: so stimmen Zeiger und Linien überein. Die Werkzeugleiste dreht sich zurück.
+      var tilt = tiltOf(n);
+      el.style.transform = tilt ? 'rotate(' + tilt + 'deg)' : '';
+      el.style.setProperty('--sn-r', -tilt + 'deg');
+      el.classList.toggle('sn-straight', isActive && !!mode);
       el.classList.toggle('sn-below', g.top < 60);
     } else if (depth >= 0 && !isActive) {
       // Kartenstoss: der vorderste Zettel ganz sichtbar, die uebrigen versetzt und leicht verdreht dahinter
@@ -327,7 +342,7 @@
       el.style.right = el.style.bottom = '';
       el.style.width = el.style.height = box.size + 'px';
       el.style.zIndex = String(notes.length - depth);
-      el.style.transform = 'rotate(' + (depth ? ((depth * 37) % 17) - 8 : (n.rot || 0) * TILE_TILT) + 'deg)';
+      el.style.transform = 'rotate(' + (depth ? ((depth * 37) % 17) - 8 : tileTilt(n)) + 'deg)';
       el.style.setProperty('--sn-d', Math.min(depth, 6) * 20 + 'ms');
       el.classList.remove('sn-below');
     } else if (isActive) {
@@ -345,7 +360,7 @@
     } else {
       // Raster. Was Stoss oder aufgeschlagener Zettel gesetzt haben, faellt hier weg.
       el.style.order = String(-rank);
-      el.style.transform = 'rotate(' + (n.rot || 0) * TILE_TILT + 'deg)';
+      el.style.transform = 'rotate(' + tileTilt(n) + 'deg)';
       el.style.width = el.style.height = '';
       el.style.zIndex = '';
       el.style.left = el.style.right = el.style.top = el.style.bottom = '';
@@ -422,7 +437,7 @@
   // (läuft ohne neues Layout), nicht das ganze Brett. Sonst ruckelt es über der Flutter-Fläche der Visu.
   function startDrag(ev, el, id) {
     var n = find(id), g = geometry(n), sx = ev.clientX, sy = ev.clientY, moved = false, frame = 0;
-    var left = g.left, top = g.top, rot = active === id ? 0 : (n.rot || 0);
+    var left = g.left, top = g.top, rot = tiltOf(n);
     // Im Stoss blaettert ein Tipp weiter; aufgeschlagen wird mit langem Druck, sonst waere kein Platz fuer beides
     var hold = 0, held = false;
     if (leafs() && active !== id) hold = w.setTimeout(function () { held = true; hold = 0; activate(id); }, 450);
@@ -460,24 +475,65 @@
     if (ev.button) return;
     ev.preventDefault();
     ev.stopPropagation();
-    var n = find(id), g = geometry(n), sx = ev.clientX, sy = ev.clientY, pw = g.pw, ph = g.ph, frame = 0;
+    var n = find(id), g = geometry(n), sx = ev.clientX, sy = ev.clientY, frame = 0;
+    // Das Seitenverhaeltnis bleibt: ein Faktor fuer beide Seiten, gemessen entlang der Diagonale des gedrehten Zettels
+    var a = tiltOf(n) * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a);
+    var lo = Math.max(MIN_PX, 0.08 * g.m) / Math.min(g.pw, g.ph);
+    var hi = Math.min(Math.min(0.9 * g.m, g.W - 8) / g.pw, Math.min(0.9 * g.m, g.H - 8) / g.ph);
+    var cx = g.left + g.pw / 2, cy = g.top + g.ph / 2, nx = cx, ny = cy, s = 1;
     gesture = id;
     follow(ev.currentTarget, ev, function (e) {
-      pw = clamp(g.pw + e.clientX - sx, MIN_PX, g.W - g.left - 4);
-      ph = clamp(g.ph + e.clientY - sy, MIN_PX, g.H - g.top - 4);
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      var lx = dx * cos + dy * sin, ly = -dx * sin + dy * cos; // Zug in den Achsen des Zettels
+      s = clamp(1 + (lx * g.pw + ly * g.ph) / (g.pw * g.pw + g.ph * g.ph), Math.min(lo, 1), Math.max(hi, 1));
+      // Die obere linke Ecke bleibt stehen, auch am gedrehten Zettel
+      var ex = (s - 1) * g.pw / 2, ey = (s - 1) * g.ph / 2;
+      nx = cx + ex * cos - ey * sin;
+      ny = cy + ex * sin + ey * cos;
       if (frame) return;
       frame = w.requestAnimationFrame(function () {
         frame = 0;
-        el.style.width = pw + 'px';
-        el.style.height = ph + 'px';
+        el.style.width = g.pw * s + 'px';
+        el.style.height = g.ph * s + 'px';
+        el.style.left = nx - g.pw * s / 2 + 'px';
+        el.style.top = ny - g.ph * s / 2 + 'px';
       });
     }, function () {
       w.cancelAnimationFrame(frame);
-      n.w = clamp(pw / g.m, 0.08, 0.9);
-      n.h = clamp(ph / g.m, 0.08, 0.9);
-      // Die obere linke Ecke bleibt stehen
-      n.x = clamp((g.left + pw / 2) / g.W, 0, 1);
-      n.y = clamp((g.top + ph / 2) / g.H, 0, 1);
+      n.w = clamp(g.pw * s / g.m, 0.08, 0.9);
+      n.h = clamp(g.ph * s / g.m, 0.08, 0.9);
+      n.x = clamp(nx / g.W, 0, 1);
+      n.y = clamp(ny / g.H, 0, 1);
+      touch(n, 'place');
+      render();
+    });
+  }
+
+  /** Drehung, wie der Zettel gerade zu sehen ist: beim Tippen und Schreiben liegt er gerade. */
+  function tiltOf(n) { return active === n.id && mode ? 0 : (n.rot || 0); }
+
+  function startRotate(ev, el, id) {
+    if (ev.button) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    var n = find(id), r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var a0 = Math.atan2(ev.clientY - cy, ev.clientX - cx), rot0 = n.rot || 0, rot = rot0, frame = 0;
+    gesture = id;
+    follow(ev.currentTarget, ev, function (e) {
+      rot = rot0 + (Math.atan2(e.clientY - cy, e.clientX - cx) - a0) * 180 / Math.PI;
+      rot = ((rot % 360) + 540) % 360 - 180;
+      // Rastet bei gerade und bei Vierteldrehungen ein
+      var snap = Math.round(rot / 90) * 90;
+      if (Math.abs(rot - snap) < 4) rot = snap;
+      if (frame) return;
+      frame = w.requestAnimationFrame(function () {
+        frame = 0;
+        el.style.transform = 'rotate(' + rot + 'deg)';
+        el.style.setProperty('--sn-r', -rot + 'deg');
+      });
+    }, function () {
+      w.cancelAnimationFrame(frame);
+      n.rot = Math.round(rot * 10) / 10;
       touch(n, 'place');
       render();
     });

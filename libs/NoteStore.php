@@ -89,7 +89,7 @@ final class NoteStore
             'y'       => $number('y', 0.5, 0.0, 1.0),
             'w'       => $number('w', 0.26, 0.08, 0.9),
             'h'       => $number('h', 0.26, 0.08, 0.9),
-            'rot'     => $number('rot', 0.0, -6.0, 6.0),
+            'rot'     => $number('rot', 0.0, -180.0, 180.0),
             'z'       => (int) $number('z', 0.0, 0.0, 1e9),
             'strokes' => $strokes,
             'img'     => $img,

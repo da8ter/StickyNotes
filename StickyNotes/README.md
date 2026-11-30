@@ -6,7 +6,7 @@ Klebezettel für die Kachel-Visualisierung von Symcon. Die Zettel liegen frei ü
 
 ## Funktionen
 
-- Zettel in vier Farben, frei verschiebbar und in der Größe änderbar
+- Zettel in vier Farben, frei verschiebbar, drehbar und in der Größe änderbar
 - Text tippen und mit der Hand schreiben oder zeichnen, auch beides auf einem Zettel
 - Sechs Stiftfarben, letzter Strich zurück
 - Zettelblock in einer Bildschirmecke: neuer Zettel, alle Zettel ein- und ausblenden
@@ -44,7 +44,8 @@ Klebezettel für die Kachel-Visualisierung von Symcon. Die Zettel liegen frei ü
 | Öffnen | Zettel antippen |
 | Tippen | „Aa“ |
 | Mit der Hand schreiben | Stift, dann auf dem Zettel schreiben |
-| Größe ändern | geöffneten Zettel an der unteren rechten Ecke ziehen |
+| Größe ändern | geöffneten Zettel am Knopf unten rechts ziehen (das Seitenverhältnis bleibt) |
+| Drehen | geöffneten Zettel am Knopf oben rechts drehen (rastet gerade und bei Vierteldrehungen ein) |
 | Farbe wechseln | Farbpunkt |
 | Abreißen | Mülleimer zweimal antippen |
 | Alle Zettel aus- und einblenden | Stapel am Zettelblock |
